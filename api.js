@@ -114,6 +114,10 @@
       });
     },
 
+    testWelcome: function (gid) {
+      return request('/api/guilds/' + gid + '/welcome/test', { method: 'POST', body: JSON.stringify({}) });
+    },
+
     health: function () { return request('/api/health'); }
   };
 

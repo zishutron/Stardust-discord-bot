@@ -834,18 +834,14 @@
       els.welcomeTestBtn.addEventListener('click', async function () {
         var ch = els.welcomeChannel.value;
         if (!ch) return toast('Select a welcome channel first.', 'error');
-        var ok = await confirmAction('Send test welcome?', 'Post a test welcome message?');
+        var ok = await confirmAction('Send test welcome?', 'Sends the welcome message (and DM, if enabled) to you, using your SAVED settings. Click "Save changes" first if you edited anything.');
         if (!ok) return;
         els.welcomeTestBtn.disabled = true;
-        var res = await API.sendEmbed(state.guildId, {
-          channel_id: ch,
-          title: fmt(els.welcomeEmbedTitle.value || ''),
-          description: fmt(els.welcomeEmbedDescription.value || ''),
-          color: els.welcomeEmbedColor.value || '',
-          image_url: els.welcomeEmbedImage.value || ''
-        });
+        var res = await API.testWelcome(state.guildId);
         els.welcomeTestBtn.disabled = false;
         if (!res.ok) return toast((res.error && res.error.message) || 'Failed.', 'error');
+        var problems = (res.data && res.data.problems) || [];
+        if (problems.length) return toast(problems.join(' '), 'error');
         toast('Test welcome sent.', 'success');
       });
     }

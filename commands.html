@@ -135,63 +135,49 @@
 
   var COMMANDS = [
     // Moderation
-    { name: '/kick',         cat: 'Moderation', desc: 'Kick a member from the server.', perms: ['Kick Members'], options: ['member', 'reason'] },
-    { name: '/ban',          cat: 'Moderation', desc: 'Permanently ban a member.', perms: ['Ban Members'], options: ['member', 'reason'] },
-    { name: '/mute',         cat: 'Moderation', desc: 'Timeout a member for N minutes.', perms: ['Moderate Members'], options: ['member', 'minutes', 'reason'] },
-    { name: '/warn',         cat: 'Moderation', desc: 'Issue a formal warning (DM + server card).', perms: ['Kick Members'], options: ['member', 'reason'] },
-    { name: '/addrole',      cat: 'Moderation', desc: 'Add a role to a member.', perms: ['Manage Roles'], options: ['member', 'role'] },
-    { name: '/removerole',   cat: 'Moderation', desc: 'Remove a role from a member.', perms: ['Manage Roles'], options: ['member', 'role'] },
-
-    // Welcome
-    { name: '/welcome-set',   cat: 'Welcome', desc: 'Map the greeting system to a text channel.', perms: ['Administrator'], options: ['channel'] },
-    { name: '/welcome-test',  cat: 'Welcome', desc: 'Trigger a simulated welcome card.', perms: ['Administrator'], options: [] },
-    { name: '/welcome-reset', cat: 'Welcome', desc: 'Disable the welcome module.', perms: ['Administrator'], options: [] },
-
-    // Leveling
-    { name: '/level-set-channel', cat: 'Leveling', desc: 'Set the level-up announcement channel.', perms: ['Administrator'], options: ['channel'] },
-    { name: '/level-set-msg',     cat: 'Leveling', desc: 'Customize the level-up message.', perms: ['Administrator'], options: ['message'] },
-    { name: '/rank',              cat: 'Leveling', desc: 'Display your rank card.', perms: [], options: ['member (optional)'] },
-    { name: '/richest',           cat: 'Leveling', desc: 'Top 10 richest members by coins.', perms: [], options: [] },
-
-    // Economy
-    { name: '/daily',      cat: 'Economy', desc: 'Claim your daily Stardust reward.', perms: [], options: [] },
-    { name: '/wallet',     cat: 'Economy', desc: 'View your Stardust balance.', perms: [], options: [] },
-    { name: '/menu',       cat: 'Economy', desc: 'View the global menu of dishes.', perms: [], options: [] },
-    { name: '/shop',       cat: 'Economy', desc: 'Browse the Stardust shop.', perms: [], options: [] },
-    { name: '/buy',        cat: 'Economy', desc: 'Purchase an item from the shop.', perms: [], options: ['item_id'] },
-    { name: '/inventory',  cat: 'Economy', desc: 'View your inventory of items.', perms: [], options: [] },
-    { name: '/serve',      cat: 'Economy', desc: 'Serve a premium meal to a member.', perms: [], options: ['item', 'member'] },
-    { name: '/reward-set',   cat: 'Economy', desc: 'Set the reward channel for random coin drops.', perms: ['Administrator'], options: ['channel'] },
-    { name: '/reward-test',  cat: 'Economy', desc: 'Trigger a simulated reward post.', perms: ['Administrator'], options: [] },
-    { name: '/reward-reset', cat: 'Economy', desc: 'Disable the reward module.', perms: ['Administrator'], options: [] },
-
-    // Tickets
-    { name: '/ticket_setup',  cat: 'Tickets', desc: 'Deploy the ticket launcher panel.', perms: ['Administrator'], options: ['channel'] },
-    { name: '/ticket_config', cat: 'Tickets', desc: 'Customize the ticket panel and welcome message.', perms: ['Administrator'], options: ['panel_description', 'welcome_title', 'welcome_message', 'staff_role'] },
-
-    // Giveaways
-    { name: '/gstart', cat: 'Giveaways', desc: 'Start a new giveaway with reactions.', perms: ['Manage Server'], options: ['duration', 'winners', 'prize'] },
-
-    // Embed / Utilities
-    { name: '/embed_builder', cat: 'Utilities', desc: 'Interactive modal to compose a custom embed.', perms: ['Manage Messages'], options: ['channel'] },
-    { name: '/matrixpoll',    cat: 'Utilities', desc: 'Start a reaction poll in the current channel.', perms: [], options: ['topic'] },
-    { name: '/remindme',      cat: 'Utilities', desc: 'Set a one-time reminder for yourself.', perms: [], options: ['time', 'text'] },
-    { name: '/afk',           cat: 'Utilities', desc: 'Set your AFK status with a reason.', perms: [], options: ['reason'] },
-    { name: '/stardustquote', cat: 'Utilities', desc: 'Get a random inspirational tech quote.', perms: [], options: [] },
-    { name: '/rollmatrix',    cat: 'Utilities', desc: 'Roll a random number between 1 and 100.', perms: [], options: [] },
-    { name: '/ping',          cat: 'Utilities', desc: 'Check the bot latency.', perms: [], options: [] },
-    { name: '/help',          cat: 'Utilities', desc: 'View all available commands.', perms: [], options: [] },
-
-    // Games / Anime
-    { name: '/play_rps',   cat: 'Games', desc: 'Play Rock Paper Scissors with a member or the bot.', perms: [], options: ['opponent (optional)'] },
-    { name: '/play_ttt',   cat: 'Games', desc: 'Play Tic Tac Toe with a member or the bot.', perms: [], options: ['opponent (optional)'] },
-    { name: '/play_slap',  cat: 'Games', desc: 'Start a slap fight with a member or the bot.', perms: [], options: ['opponent (optional)'] },
-    { name: '/hug',        cat: 'Games', desc: 'Send an anime hug to a member.', perms: [], options: ['member'] },
-    { name: '/kiss',       cat: 'Games', desc: 'Send an anime kiss to a member.', perms: [], options: ['member'] },
-    { name: '/slap',       cat: 'Games', desc: 'Slap a member with an anime GIF.', perms: [], options: ['member'] }
+    { name: '/kick', cat: 'Moderation', desc: 'Remove a member from the server.', perms: ['Kick Members'], options: ['member', 'reason'] },
+    { name: '/ban', cat: 'Moderation', desc: 'Permanently ban a member from the server.', perms: ['Ban Members'], options: ['member', 'reason'] },
+    { name: '/timeout', cat: 'Moderation', desc: 'Temporarily restrict a member from chatting (up to 28 days).', perms: ['Moderate Members'], options: ['member', 'minutes', 'reason'] },
+    { name: '/warn', cat: 'Moderation', desc: 'Issue a warning to a member (DM and server notice).', perms: ['Kick Members'], options: ['member', 'reason'] },
+    { name: '/role-add', cat: 'Moderation', desc: 'Add a role to a member.', perms: ['Manage Roles'], options: ['member', 'role'] },
+    { name: '/role-remove', cat: 'Moderation', desc: 'Remove a role from a member.', perms: ['Manage Roles'], options: ['member', 'role'] },
+    { name: '/welcome-setup', cat: 'Welcome', desc: 'Set the channel for welcome messages.', perms: ['Administrator'], options: ['channel'] },
+    { name: '/welcome-preview', cat: 'Welcome', desc: 'Send a preview of the welcome message to the channel and your DMs.', perms: ['Administrator'], options: [] },
+    { name: '/welcome-reset', cat: 'Welcome', desc: 'Reset the welcome configuration.', perms: ['Administrator'], options: [] },
+    { name: '/rank', cat: 'Leveling', desc: 'View your rank card.', perms: [], options: ['member (optional)'] },
+    { name: '/level-channel', cat: 'Leveling', desc: 'Set the channel for level-up announcements.', perms: ['Administrator'], options: ['channel'] },
+    { name: '/level-message', cat: 'Leveling', desc: 'Customize the level-up message.', perms: ['Administrator'], options: ['message'] },
+    { name: '/daily', cat: 'Economy', desc: 'Claim your daily reward.', perms: [], options: [] },
+    { name: '/balance', cat: 'Economy', desc: 'View your coin balance.', perms: [], options: [] },
+    { name: '/leaderboard', cat: 'Economy', desc: 'View the richest members of this server.', perms: [], options: [] },
+    { name: '/shop', cat: 'Economy', desc: 'Browse the item shop.', perms: [], options: [] },
+    { name: '/buy', cat: 'Economy', desc: 'Purchase an item from the shop.', perms: [], options: ['item_id'] },
+    { name: '/inventory', cat: 'Economy', desc: 'View your inventory.', perms: [], options: [] },
+    { name: '/menu', cat: 'Economy', desc: 'Browse the dish menu.', perms: [], options: [] },
+    { name: '/serve', cat: 'Economy', desc: 'Serve a dish from the menu to a member.', perms: [], options: ['item', 'member'] },
+    { name: '/reward-setup', cat: 'Economy', desc: 'Set the channel for coin reward announcements.', perms: ['Administrator'], options: ['channel'] },
+    { name: '/reward-preview', cat: 'Economy', desc: 'Send a preview of a reward announcement.', perms: ['Administrator'], options: [] },
+    { name: '/reward-reset', cat: 'Economy', desc: 'Reset the reward configuration.', perms: ['Administrator'], options: [] },
+    { name: '/ticket-panel', cat: 'Tickets', desc: 'Post the ticket panel in a channel.', perms: ['Administrator'], options: ['channel'] },
+    { name: '/ticket-config', cat: 'Tickets', desc: 'Configure the ticket panel, ticket message, staff role and log channel.', perms: ['Administrator'], options: ['panel_description', 'welcome_title', 'welcome_message', 'staff_role', 'log_channel'] },
+    { name: '/giveaway', cat: 'Giveaways', desc: 'Start a giveaway in the current channel.', perms: ['Manage Server'], options: ['duration', 'winners', 'prize'] },
+    { name: '/announce', cat: 'Announcements', desc: 'Compose and send an announcement embed to a channel.', perms: ['Manage Messages'], options: ['channel'] },
+    { name: '/remind', cat: 'Utilities', desc: 'Set a personal reminder.', perms: [], options: ['delay', 'text'] },
+    { name: '/afk', cat: 'Utilities', desc: 'Set your AFK status with a reason.', perms: [], options: ['reason'] },
+    { name: '/poll', cat: 'Utilities', desc: 'Create a quick yes/no poll.', perms: [], options: ['topic'] },
+    { name: '/roll', cat: 'Utilities', desc: 'Roll a number between 1 and 100.', perms: [], options: [] },
+    { name: '/quote', cat: 'Utilities', desc: 'Get a random quote.', perms: [], options: [] },
+    { name: '/ping', cat: 'Utilities', desc: 'Check the bot\'s latency.', perms: [], options: [] },
+    { name: '/help', cat: 'Utilities', desc: 'View all available commands.', perms: [], options: [] },
+    { name: '/rps', cat: 'Games', desc: 'Play Rock Paper Scissors against a member or the bot.', perms: [], options: ['opponent (optional)'] },
+    { name: '/tictactoe', cat: 'Games', desc: 'Play Tic Tac Toe against a member or the bot.', perms: [], options: ['opponent (optional)'] },
+    { name: '/slapfight', cat: 'Games', desc: 'Start a slap fight with a member or the bot.', perms: [], options: ['opponent (optional)'] },
+    { name: '/hug', cat: 'Games', desc: 'Send a hug to a member.', perms: [], options: ['member'] },
+    { name: '/kiss', cat: 'Games', desc: 'Send a kiss to a member.', perms: [], options: ['member'] },
+    { name: '/slap', cat: 'Games', desc: 'Send a slap to a member.', perms: [], options: ['member'] }
   ];
 
-  var CATEGORIES = ['All', 'Moderation', 'Welcome', 'Leveling', 'Economy', 'Tickets', 'Giveaways', 'Utilities', 'Games'];
+  var CATEGORIES = ['All', 'Moderation', 'Welcome', 'Leveling', 'Economy', 'Tickets', 'Giveaways', 'Announcements', 'Utilities', 'Games'];
   var state = { cat: 'All', query: '' };
 
   var grid = document.getElementById('cmdGrid');

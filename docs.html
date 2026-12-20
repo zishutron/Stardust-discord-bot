@@ -132,10 +132,10 @@
       <h3>Commands</h3>
       <pre class="pg-code">/kick [member] [reason]
 /ban [member] [reason]
-/mute [member] [minutes] [reason]
+/timeout [member] [minutes] [reason]
 /warn [member] [reason]
-/addrole [member] [role]
-/removerole [member] [role]</pre>
+/role-add [member] [role]
+/role-remove [member] [role]</pre>
       <div class="pg-note">
         <div class="pg-note-icon">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
@@ -157,8 +157,8 @@
     <section id="welcome">
       <h2>Welcome & Leave</h2>
       <p class="pg-text">Announce new arrivals with a rich embed card and notify members when someone leaves.</p>
-      <pre class="pg-code">/welcome-set [#channel]      # Set welcome channel
-/welcome-test                # Test the welcome card
+      <pre class="pg-code">/welcome-setup [#channel]    # Set welcome channel
+/welcome-preview             # Preview the welcome message
 /welcome-reset               # Disable welcome</pre>
       <p class="pg-text">You can also configure the level-up channel and message from the dashboard's <strong>Welcome</strong> tab.</p>
     </section>
@@ -166,8 +166,8 @@
     <section id="tickets">
       <h2>Tickets</h2>
       <p class="pg-text">Deploy a professional support panel in seconds. Members click a button, and Stardust opens a private channel for them.</p>
-      <pre class="pg-code">/ticket_setup [#channel]                    # Deploy the panel
-/ticket_config [panel_description] [welcome_title] [welcome_message] [staff_role]</pre>
+      <pre class="pg-code">/ticket-panel [#channel]                    # Post the ticket panel
+/ticket-config [panel_description] [welcome_title] [welcome_message] [staff_role]</pre>
       <ul class="pg-list">
         <li>Staff can claim tickets with the <strong>Claim</strong> button.</li>
         <li>Closing a ticket generates a transcript saved to <code>#ticket-logs</code>.</li>
@@ -179,7 +179,7 @@
       <h2>Economy</h2>
       <p class="pg-text">Stardust comes with a fully functional economy. Members earn coins by being active, and spend them on premium items.</p>
       <pre class="pg-code">/daily         # Claim 200 coins (24h cooldown)
-/wallet        # View balance
+/balance       # View balance
 /menu          # View food menu
 /shop          # Browse shop items
 /buy [item]    # Purchase an item
@@ -192,22 +192,22 @@
       <h2>Leveling</h2>
       <p class="pg-text">Members gain XP for every message they send (60-second cooldown per user). When they level up, Stardust generates a custom rank-up card.</p>
       <pre class="pg-code">/rank                     # View your rank card
-/level-set-channel [#ch]  # Set level-up channel
-/level-set-msg [message]  # Customize level-up message</pre>
+/level-channel [#ch]      # Set level-up channel
+/level-message [message]  # Customize level-up message</pre>
       <p class="pg-text">Tiers progress from 🥉 Bronze I at level 1 up to 👑 Grandmaster at level 60+.</p>
     </section>
 
     <section id="giveaways">
       <h2>Giveaways</h2>
       <p class="pg-text">Reaction-based giveaways with automatic winner selection.</p>
-      <pre class="pg-code">/gstart [duration] [winners] [prize]</pre>
+      <pre class="pg-code">/giveaway [duration] [winners] [prize]</pre>
       <p class="pg-text">Duration supports <code>30m</code>, <code>5h</code>, <code>1d</code> formats.</p>
     </section>
 
     <section id="embeds">
       <h2>Embed Builder</h2>
       <p class="pg-text">Compose custom embeds without leaving Discord, or use the dashboard's interactive embed builder with a live Discord-style preview.</p>
-      <pre class="pg-code">/embed_builder [#channel]   # Opens an interactive modal</pre>
+      <pre class="pg-code">/announce [#channel]         # Opens the announcement composer</pre>
     </section>
 
     <section id="permissions">
@@ -219,7 +219,7 @@
         <li><strong>Manage Channels</strong> — for ticket channel creation</li>
         <li><strong>Kick Members</strong> — for <code>/kick</code>, <code>/warn</code></li>
         <li><strong>Ban Members</strong> — for <code>/ban</code></li>
-        <li><strong>Moderate Members</strong> — for <code>/mute</code> (timeout)</li>
+        <li><strong>Moderate Members</strong> — for <code>/timeout</code></li>
         <li><strong>Manage Messages</strong> — for AutoMod deletion</li>
         <li><strong>Send Messages</strong> + <strong>Embed Links</strong> — required for all output</li>
         <li><strong>Attach Files</strong> — for rank cards and level-up cards</li>

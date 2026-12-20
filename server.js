@@ -553,7 +553,7 @@
     if (els.sidebarServer) {
       var icon = ov.icon
         ? '<img class="sidebar-server-icon" src="' + esc(ov.icon) + '" alt="">'
-        : '<div class="sidebar-server-fallback">' + initials(ov.name) + '</div>';
+        : '<div class="sidebar-server-fallback">' + esc(initials(ov.name)) + '</div>';
       els.sidebarServer.innerHTML = icon +
         '<div style="flex:1;min-width:0;">' +
         '<div class="sidebar-server-name">' + esc(ov.name) + '</div>' +
@@ -564,7 +564,7 @@
     if (els.serverHeroIcon) {
       els.serverHeroIcon.innerHTML = ov.icon
         ? '<img src="' + esc(ov.icon) + '" alt="">'
-        : initials(ov.name);
+        : esc(initials(ov.name));
     }
     if (els.serverHeroName) els.serverHeroName.textContent = ov.name;
 

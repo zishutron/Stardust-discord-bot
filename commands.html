@@ -158,6 +158,30 @@
     { name: '/warn', cat: 'Moderation', desc: 'Issue a warning to a member (DM and server notice).', perms: ['Kick Members'], options: ['member', 'reason'] },
     { name: '/role-add', cat: 'Moderation', desc: 'Add a role to a member.', perms: ['Manage Roles'], options: ['member', 'role'] },
     { name: '/role-remove', cat: 'Moderation', desc: 'Remove a role from a member.', perms: ['Manage Roles'], options: ['member', 'role'] },
+    { name: '/warnings', cat: 'Moderation', desc: 'Show the moderation history (cases) of a member.', perms: ['Kick Members'], options: ['member'] },
+    { name: '/log-channel', cat: 'Logging', desc: 'Choose the channel for one log type: server, chat, member, voice, mod, automod or confess.', perms: ['Manage Server'], options: ['category', 'channel'] },
+    { name: '/log-disable', cat: 'Logging', desc: 'Turn off one type of log.', perms: ['Manage Server'], options: ['category'] },
+    { name: '/log-status', cat: 'Logging', desc: 'Show which log goes to which channel.', perms: ['Manage Server'], options: [] },
+    { name: '/automod-quickstart', cat: 'AutoMod', desc: 'Enable the recommended AutoMod protection in one step.', perms: ['Manage Server'], options: [] },
+    { name: '/automod-status', cat: 'AutoMod', desc: 'Show every AutoMod rule and its settings.', perms: ['Manage Server'], options: [] },
+    { name: '/automod-rule', cat: 'AutoMod', desc: 'Turn a rule on or off and tune its limit, window and action.', perms: ['Manage Server'], options: ['rule', 'state', 'limit', 'window', 'action', 'timeout_minutes'] },
+    { name: '/automod-exempt', cat: 'AutoMod', desc: 'Exempt a channel or role from AutoMod.', perms: ['Manage Server'], options: ['mode', 'channel', 'role'] },
+    { name: '/automod-links', cat: 'AutoMod', desc: 'Manage domains that stay allowed when the link rule is on.', perms: ['Manage Server'], options: ['mode', 'domain'] },
+    { name: '/automod-strikes', cat: 'AutoMod', desc: 'Automatically time out members who keep breaking rules.', perms: ['Manage Server'], options: ['violations', 'within_minutes', 'timeout_minutes'] },
+    { name: '/automod-staff-bypass', cat: 'AutoMod', desc: 'Choose whether staff are exempt from AutoMod.', perms: ['Manage Server'], options: ['enabled'] },
+    { name: '/media-gate-set', cat: 'Level Gate', desc: 'Set the level members need to send media and links.', perms: ['Manage Server'], options: ['media_level', 'links_level'] },
+    { name: '/media-gate-channel', cat: 'Level Gate', desc: 'Set a channel-specific media rule: exempt, require a level or reset.', perms: ['Manage Server'], options: ['channel', 'mode', 'media_level', 'links_level'] },
+    { name: '/media-gate-bypass', cat: 'Level Gate', desc: 'Let a role send media and links regardless of level.', perms: ['Manage Server'], options: ['mode', 'role'] },
+    { name: '/media-gate-status', cat: 'Level Gate', desc: 'Show the media and link level rules.', perms: ['Manage Server'], options: [] },
+    { name: '/confess-setup', cat: 'Community', desc: 'Set up anonymous confessions with confession, poll and reply buttons.', perms: ['Manage Server'], options: ['channel', 'log_author', 'cooldown'] },
+    { name: '/confess-ban', cat: 'Community', desc: 'Stop a member from using confessions.', perms: ['Manage Messages'], options: ['member'] },
+    { name: '/confess-unban', cat: 'Community', desc: 'Allow a member to use confessions again.', perms: ['Manage Messages'], options: ['member'] },
+    { name: '/bump-setup', cat: 'Community', desc: 'Remind your server to bump on Disboard every 2 hours.', perms: ['Manage Server'], options: ['channel', 'role'] },
+    { name: '/bump-disable', cat: 'Community', desc: 'Turn off bump reminders.', perms: ['Manage Server'], options: [] },
+    { name: '/partnership-setup', cat: 'Community', desc: 'Set where partnerships are announced and who can record them.', perms: ['Manage Server'], options: ['channel', 'manager_role'] },
+    { name: '/partnership-add', cat: 'Community', desc: 'Record a new partnership and award points to the manager.', perms: ['Partnership manager'], options: ['manager', 'server', 'points', 'invite'] },
+    { name: '/partnership-adjust', cat: 'Community', desc: 'Correct partnership points for a member.', perms: ['Manage Server'], options: ['member', 'points'] },
+    { name: '/partnership-leaderboard', cat: 'Community', desc: 'Show the weekly or all-time partnership leaderboard.', perms: [], options: ['period'] },
     { name: '/welcome-setup', cat: 'Welcome', desc: 'Set the channel for welcome messages.', perms: ['Administrator'], options: ['channel'] },
     { name: '/welcome-preview', cat: 'Welcome', desc: 'Send a preview of the welcome message to the channel and your DMs.', perms: ['Administrator'], options: [] },
     { name: '/welcome-reset', cat: 'Welcome', desc: 'Reset the welcome configuration.', perms: ['Administrator'], options: [] },
@@ -194,7 +218,7 @@
     { name: '/slap', cat: 'Games', desc: 'Send a slap to a member.', perms: [], options: ['member'] }
   ];
 
-  var CATEGORIES = ['All', 'Moderation', 'Welcome', 'Leveling', 'Economy', 'Tickets', 'Giveaways', 'Announcements', 'Utilities', 'Games'];
+  var CATEGORIES = ['All', 'Moderation', 'Logging', 'AutoMod', 'Level Gate', 'Community', 'Welcome', 'Leveling', 'Economy', 'Tickets', 'Giveaways', 'Announcements', 'Utilities', 'Games'];
   var state = { cat: 'All', query: '' };
 
   var grid = document.getElementById('cmdGrid');

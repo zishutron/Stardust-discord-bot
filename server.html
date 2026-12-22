@@ -110,6 +110,34 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
           Logging
         </a>
+        <a href="#automodrules" class="sidebar-link" data-tab="automodrules">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z"/><path d="M8 12h8M12 8v8"/></svg>
+          AutoMod Rules
+        </a>
+        <a href="#levelgate" class="sidebar-link" data-tab="levelgate">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Level Gate
+        </a>
+        <a href="#logchannels" class="sidebar-link" data-tab="logchannels">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          Log Channels
+        </a>
+      </div>
+
+      <div class="sidebar-group">
+        <span class="sidebar-group-label">Community</span>
+        <a href="#confess" class="sidebar-link" data-tab="confess">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
+          Confessions
+        </a>
+        <a href="#bump" class="sidebar-link" data-tab="bump">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          Bump Reminder
+        </a>
+        <a href="#partners" class="sidebar-link" data-tab="partners">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11l2 2 4-4"/><path d="M2 12l5-5 4 4M7 7l3-3 5 5-6 6-5-5"/></svg>
+          Partnerships
+        </a>
       </div>
 
       <div class="sidebar-group">
@@ -1015,6 +1043,13 @@
       </div>
 
       <!-- ═══ SETTINGS ═══ -->
+      <div class="tab-panel" data-panel="automodrules"></div>
+      <div class="tab-panel" data-panel="levelgate"></div>
+      <div class="tab-panel" data-panel="logchannels"></div>
+      <div class="tab-panel" data-panel="confess"></div>
+      <div class="tab-panel" data-panel="bump"></div>
+      <div class="tab-panel" data-panel="partners"></div>
+
       <div class="tab-panel" data-panel="settings">
         <div class="panel-head">
           <h1 class="panel-title">Server Settings</h1>
@@ -1054,5 +1089,6 @@
 <script src="api.js"></script>
 <script src="app.js"></script>
 <script src="server.js"></script>
+<script src="modules.js"></script>
 </body>
 </html>

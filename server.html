@@ -202,6 +202,7 @@
     </nav>
 
     <div class="sidebar-footer">
+      <a href="dashboard.html" class="sidebar-link small">Your Servers</a>
       <a href="docs.html" class="sidebar-link small">Documentation</a>
       <a href="support.html" class="sidebar-link small">Support</a>
     </div>
@@ -210,9 +211,15 @@
   <div class="server-overlay" id="serverOverlay"></div>
 
   <main class="server-main">
-    <button class="server-mobile-menu" id="serverMobileMenu" aria-label="Open menu">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
+    <div class="server-mobile-bar">
+      <button class="server-mobile-menu" id="serverMobileMenu" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a href="dashboard.html" class="btn btn-secondary server-mobile-servers">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Your Servers
+      </a>
+    </div>
 
     <section class="server-loading" id="serverLoading">
       <div class="server-header-skeleton">

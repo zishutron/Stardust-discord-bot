@@ -100,8 +100,9 @@
   border: 1px solid var(--border);
   background: var(--surface); color: var(--text);
   align-items: center; justify-content: center;
-  margin-bottom: 16px;
 }
+.server-mobile-bar { display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.server-mobile-servers { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; font-size: .9rem; }
 
 /* Panels */
 .tab-panel { display: none; }
@@ -518,6 +519,7 @@
   .server-overlay { display: block; }
   .server-main { padding: 20px 20px 120px; }
   .server-mobile-menu { display: inline-flex; }
+  .server-mobile-bar { display: flex; }
 }
 
 @media (max-width: 600px) {

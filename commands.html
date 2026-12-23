@@ -216,7 +216,26 @@
     { name: '/slapfight', cat: 'Games', desc: 'Start a slap fight with a member or the bot.', perms: [], options: ['opponent (optional)'] },
     { name: '/hug', cat: 'Games', desc: 'Send a hug to a member.', perms: [], options: ['member'] },
     { name: '/kiss', cat: 'Games', desc: 'Send a kiss to a member.', perms: [], options: ['member'] },
-    { name: '/slap', cat: 'Games', desc: 'Send a slap to a member.', perms: [], options: ['member'] }
+    { name: '/slap', cat: 'Games', desc: 'Send a slap to a member.', perms: [], options: ['member'] },
+    { name: '/rank-ladder', cat: 'Leveling', desc: 'Show every reward rank (Rookie to Legend) and the level it needs.', perms: [], options: [] },
+    { name: '/level-role-add', cat: 'Leveling', desc: 'Give a role when members reach a level.', perms: ['Manage Server', 'Manage Roles'], options: ['level', 'role'] },
+    { name: '/level-role-remove', cat: 'Leveling', desc: 'Stop giving the role of a level.', perms: ['Manage Server'], options: ['level'] },
+    { name: '/level-role-list', cat: 'Leveling', desc: 'Show the level roles of this server.', perms: [], options: [] },
+    { name: '/level-role-sync', cat: 'Leveling', desc: 'Give everyone the level roles they already earned.', perms: ['Manage Server', 'Manage Roles'], options: [] },
+    { name: '/autorole-add', cat: 'Community', desc: 'Give a role to every new member (or bot) automatically.', perms: ['Manage Server', 'Manage Roles'], options: ['role', 'bots (optional)'] },
+    { name: '/autorole-remove', cat: 'Community', desc: 'Stop giving a role to new members.', perms: ['Manage Server'], options: ['role'] },
+    { name: '/birthday-setup', cat: 'Community', desc: 'Wish members on their Discord account anniversary.', perms: ['Manage Server'], options: ['channel', 'hour (optional)'] },
+    { name: '/birthday-test', cat: 'Community', desc: 'Preview the birthday wish with your own account.', perms: ['Manage Server'], options: [] },
+    { name: '/command-toggle', cat: 'Utilities', desc: 'Turn a slash command off or on for this server.', perms: ['Manage Server'], options: ['command', 'state'] },
+    { name: '/pat', cat: 'Games', desc: 'Gently pat a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/cuddle', cat: 'Games', desc: 'Snuggle up to a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/poke', cat: 'Games', desc: 'Poke a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/bite', cat: 'Games', desc: 'Playfully bite a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/tickle', cat: 'Games', desc: 'Tickle a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/wave', cat: 'Games', desc: 'Wave at a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/highfive', cat: 'Games', desc: 'Give a member a high five (anime GIF).', perms: [], options: ['member'] },
+    { name: '/dance', cat: 'Games', desc: 'Dance with a member (anime GIF).', perms: [], options: ['member'] },
+    { name: '/cry', cat: 'Games', desc: 'Cry because of a member (anime GIF).', perms: [], options: ['member'] }
   ];
 
   var CATEGORIES = ['All', 'Moderation', 'Logging', 'AutoMod', 'Level Gate', 'Community', 'Welcome', 'Leveling', 'Economy', 'Tickets', 'Giveaways', 'Announcements', 'Utilities', 'Games'];

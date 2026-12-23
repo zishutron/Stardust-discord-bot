@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   STARDUST — Dashboard modules (v1)
+   STARDUST — Dashboard modules (v2)
    Log channels, AutoMod rules, Level gate, Confessions, Bump
    reminder, Partnerships and the Coin gift card.
    Loaded after server.js; fills the empty panels lazily.
@@ -190,6 +190,7 @@
           '<textarea class="form-textarea" data-key="domains" rows="4" placeholder="youtube.com\ntenor.com">' + esc((s.allowed_domains || []).join('\n')) + '</textarea>')) +
       saveBar('amSave');
     bindToggles(panel);
+    var wordsGet = await initWordsCard(panel, s);
     var pc = picker(panel, 'exCh', chanOptions(d), s.exempt_channels);
     var pr = picker(panel, 'exRole', roleOptions(d), s.exempt_roles);
 
@@ -208,7 +209,7 @@
         rules[r[0]] = o;
       });
       var body = {
-        rules: rules,
+        rules: rules, words: wordsGet(),
         strike_limit: ival(panel, 'strike_limit', 0),
         strike_window: ival(panel, 'strike_window_min', 10) * 60,
         strike_timeout: ival(panel, 'strike_timeout', 30),
@@ -336,23 +337,393 @@
         '</div><div class="lb-balance">' + esc(u.points) + ' pts</div></div>';
     }).join('') + '</div>';
   }
+  // ═══ v4 helpers ═══════════════════════════════════════════
+  function memberSearch(box, labelText) {
+    box.innerHTML = '<input type="text" class="form-input" data-ms="q" placeholder="Start typing a name or paste a user ID…" autocomplete="off">' +
+      '<div data-ms="res"></div><div data-ms="picked" class="form-hint" style="margin-top:6px">' + esc(labelText || '') + '</div>';
+    var picked = null, timer = null, res = $(box, '[data-ms="res"]'), pk = $(box, '[data-ms="picked"]');
+    function pick(id, name) { picked = { id: id, name: name }; pk.innerHTML = 'Selected: <b>' + esc(name) + '</b>'; res.innerHTML = ''; }
+    $(box, '[data-ms="q"]').addEventListener('input', function () {
+      var q = this.value.trim(); clearTimeout(timer);
+      if (/^\d{15,21}$/.test(q)) { pick(q, 'User ' + q); return; }
+      if (q.length < 2) { res.innerHTML = ''; return; }
+      timer = setTimeout(async function () {
+        var r = await API.request(base('/members/search?q=' + encodeURIComponent(q)));
+        var list = r.ok && Array.isArray(r.data) ? r.data : [];
+        res.innerHTML = list.length ? '<div class="lb-list">' + list.map(function (m) {
+          return '<div class="lb-row" style="cursor:pointer" data-id="' + esc(m.id) + '" data-name="' + esc(m.display_name) + '"><img class="lb-avatar" src="' + esc(m.avatar) +
+            '" alt=""><div class="lb-name">' + esc(m.display_name) + ' <span class="form-hint">@' + esc(m.name) + '</span></div></div>';
+        }).join('') + '</div>' : '<div class="empty-mini">No members found.</div>';
+        res.querySelectorAll('[data-id]').forEach(function (r2) { r2.addEventListener('click', function () { pick(r2.dataset.id, r2.dataset.name); }); });
+      }, 300);
+    });
+    return { get: function () { return picked; } };
+  }
+  function opt(list, value) {
+    return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+  }
+  function plainSelect(key, list, value) { return '<select class="form-select" data-key="' + esc(key) + '">' + opt(list, value) + '</select>'; }
+  function hourList() { var a = []; for (var h = 0; h < 24; h++) a.push([h, (h < 10 ? '0' : '') + h + ':00']); return a; }
+  function tzList() {
+    var a = [];
+    for (var t = -12; t <= 14; t += 0.5) {
+      var ab = Math.abs(t), hh = Math.floor(ab), mm = ab - hh ? '30' : '00';
+      a.push([t, 'UTC' + (t < 0 ? '−' : '+') + hh + ':' + mm]);
+    }
+    return a;
+  }
+  function uploadRow(id, ph) {
+    return '<div class="image-input-row"><input type="text" class="form-input" id="' + id + '" placeholder="' + esc(ph || 'https://… or upload') + '">' +
+      '<label class="btn btn-secondary upload-btn"><input type="file" accept="image/*" class="upload-input" data-target="' + id + '" hidden>Upload</label></div>';
+  }
+
+  // ═══ PARTNERSHIPS (auto mode) ═════════════════════════════
   async function initPartners(panel) {
     var d = await loadShared(), s = await getSection('partner');
     if (!s) return failed(panel);
-    panel.innerHTML = head('Partnerships', 'Track partnership points. Record one with /partnership-add.') +
-      card('Settings',
-        row('Announcement channel', 'Where partnership messages are posted.', select('channel', chanOptions(d), s.channel, '— Select channel —')) +
-        row('Partnership manager role', 'Members with this role can use /partnership-add. Admins always can.', select('role', roleOptions(d), s.role, '— Admins only —'))) +
+    panel.innerHTML = head('Partnerships', 'Post a partner invite in the partnership channel and Stardust records the points and thanks you automatically.') +
+      card('Automatic mode',
+        toggleRow('auto', 'Automatic partnership tracking', 'A manager posts a Discord invite in the channel below (and pings the partnership role if you set one). Stardust checks the invite, adds the points, and replies with the thank-you message and rankings.', s.auto !== false) +
+        row('Partnership channel', 'Where managers post partner invites. The thank-you message is sent here.', select('channel', chanOptions(d), s.channel, '— Select channel —')) +
+        row('Partnership manager role', 'Members with this role can record partnerships. Admins and Manage Server always can.', select('role', roleOptions(d), s.role, '— Admins only —')) +
+        row('Role that must be pinged (optional)', 'If set, an invite only counts when the message pings this role, like the "@partnership" ping. Leave empty to count every invite from a manager.', select('trigger_role', roleOptions(d), s.trigger_role, '— No ping needed —')) +
+        '<div class="form-grid-2"><div>' + row('Points per partnership', '', num('points', s.points, 1, 50)) + '</div>' +
+        '<div>' + row('Same server again after (days)', 'Blocks double counting. 0 = allow always.', num('dup_days', s.dup_days, 0, 365)) + '</div></div>') +
       '<div class="form-card"><div class="card-head"><h3>This week</h3></div><div id="pwWeek"><div class="empty-mini">Loading…</div></div></div>' +
       '<div class="form-card"><div class="card-head"><h3>All time</h3></div><div id="pwAll"></div></div>' + saveBar('ptSave');
+    bindToggles(panel);
     $(panel, '#ptSave').addEventListener('click', async function () {
       this.disabled = true;
-      await patchSection('partner', { channel: nullable(val(panel, 'channel')), role: nullable(val(panel, 'role')) }, 'Partnership settings saved.');
+      await patchSection('partner', { auto: tval(panel, 'auto'), channel: nullable(val(panel, 'channel')), role: nullable(val(panel, 'role')),
+        trigger_role: nullable(val(panel, 'trigger_role')), points: ival(panel, 'points', 1), dup_days: ival(panel, 'dup_days', 30) }, 'Partnership settings saved.');
       this.disabled = false;
     });
     var lb = await API.request(base('/modules/partner/leaderboard'));
     $(panel, '#pwWeek').innerHTML = lb.ok ? lbList(lb.data.weekly) : '<div class="empty-mini">Could not load.</div>';
     $(panel, '#pwAll').innerHTML = lb.ok ? lbList(lb.data.all_time) : '';
+  }
+
+  // ═══ AUTO-ROLE ════════════════════════════════════════════
+  async function initAutorole(panel) {
+    var d = await loadShared(), s = await getSection('autorole');
+    if (!s) return failed(panel);
+    panel.innerHTML = head('Auto-Role', 'Give new members their starter roles the moment they join.') +
+      card('Settings',
+        toggleRow('enabled', 'Enable auto-role', 'My role must be above the roles you pick (Server Settings → Roles) and I need Manage Roles.', s.enabled) +
+        toggleRow('wait_screening', 'Wait for rules screening', 'If your server uses Membership Screening, give the roles only after the member accepts the rules.', s.wait_screening !== false) +
+        row('Roles for members', 'Up to 10 roles.', pickerHtml('roles')) +
+        row('Roles for bots', 'Optional — roles given to bots that are added.', pickerHtml('botRoles'))) + saveBar('arSave');
+    bindToggles(panel);
+    var pr = picker(panel, 'roles', roleOptions(d), s.roles), pb = picker(panel, 'botRoles', roleOptions(d), s.bot_roles);
+    $(panel, '#arSave').addEventListener('click', async function () {
+      this.disabled = true;
+      await patchSection('autorole', { enabled: tval(panel, 'enabled'), wait_screening: tval(panel, 'wait_screening'), roles: pr.get(), bot_roles: pb.get() }, 'Auto-role saved.');
+      this.disabled = false;
+    });
+  }
+
+  // ═══ REACTION ROLES ═══════════════════════════════════════
+  async function initReactionRoles(panel) {
+    var d = await loadShared(), s = await getSection('reaction_roles');
+    if (!s) return failed(panel);
+    var panels = (s.panels || []).slice(), ro = roleOptions(d), co = chanOptions(d);
+    function render() {
+      panel.innerHTML = head('Reaction Roles', 'Members react with an emoji to get a role — and lose it when they remove the reaction.') +
+        (panels.length ? panels.map(function (p, pi) {
+          return '<div class="form-card" data-p="' + pi + '"><h3 class="card-h3">Panel ' + (pi + 1) + (p.message_id ? ' · posted' : ' · not posted yet') + '</h3>' +
+            '<div class="form-grid-2"><div>' + row('Channel', 'Where the panel message is posted.', select('p' + pi + '.channel', co, p.channel_id, '— Select channel —')) + '</div>' +
+            '<div>' + row('Type', '', plainSelect('p' + pi + '.mode', [['normal', 'Normal — any number of roles'], ['unique', 'Unique — only one role at a time']], p.mode)) + '</div></div>' +
+            '<div class="form-grid-2"><div>' + row('Title', '', '<input type="text" class="form-input" data-key="p' + pi + '.title" maxlength="100" value="' + esc(p.title) + '">') + '</div>' +
+            '<div>' + row('Color', '', '<input type="color" class="form-input" data-key="p' + pi + '.color" value="' + esc(p.color || '#5865F2') + '" style="height:42px;padding:4px">') + '</div></div>' +
+            row('Description', 'Shown above the list of emojis.', '<textarea class="form-textarea" rows="2" maxlength="500" data-key="p' + pi + '.desc">' + esc(p.description) + '</textarea>') +
+            '<label class="form-label">Emoji → role</label><p class="form-hint">Type or paste an emoji (Windows: Win + . · Mac: Ctrl + Cmd + Space). Custom server emoji look like &lt;:name:123456789012345678&gt;.</p>' +
+            '<div data-items="' + pi + '">' + (p.items || []).map(function (it, ii) {
+              return '<div class="form-grid-2" style="align-items:center;margin-bottom:6px" data-i="' + ii + '"><input type="text" class="form-input" data-key="p' + pi + '.e' + ii + '" value="' + esc(it.emoji) + '" maxlength="40" placeholder="😀" style="font-size:20px">' +
+                '<div style="display:flex;gap:6px">' + select('p' + pi + '.r' + ii, ro, it.role_id, 'Choose role…') + '<button class="btn btn-secondary" type="button" data-del="' + pi + ':' + ii + '">×</button></div></div>';
+            }).join('') + '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-secondary" type="button" data-add="' + pi + '">+ Add emoji</button>' +
+            '<button class="btn btn-primary" type="button" data-post="' + pi + '">Save &amp; ' + (p.message_id ? 'update' : 'post') + ' panel</button>' +
+            '<button class="btn btn-secondary" type="button" data-rm="' + pi + '">Delete panel</button></div></div>';
+        }).join('') : card('', '<div class="empty-mini">No panels yet. Create one, add your emojis and roles, then post it.</div>')) +
+        '<div class="form-actions-sticky"><button class="btn btn-secondary" id="rrNew" type="button">+ New panel</button> <button class="btn btn-primary" id="rrSave" type="button">Save all</button></div>';
+      wire();
+    }
+    function collect() {
+      return panels.map(function (p, pi) {
+        var items = [];
+        (p.items || []).forEach(function (it, ii) {
+          items.push({ emoji: val(panel, 'p' + pi + '.e' + ii).trim(), role_id: val(panel, 'p' + pi + '.r' + ii) });
+        });
+        return { id: p.id, channel_id: val(panel, 'p' + pi + '.channel'), mode: val(panel, 'p' + pi + '.mode'), title: val(panel, 'p' + pi + '.title'),
+          color: val(panel, 'p' + pi + '.color'), description: val(panel, 'p' + pi + '.desc'), items: items, message_id: p.message_id };
+      });
+    }
+    async function save() {
+      var data = await patchSection('reaction_roles', { panels: collect() }, 'Reaction roles saved.');
+      if (data) { panels = data.panels; render(); }
+      return data;
+    }
+    function wire() {
+      $(panel, '#rrNew').addEventListener('click', function () {
+        panels = collect(); if (panels.length >= 10) return toast('Maximum of 10 panels.', 'error');
+        panels.push({ id: null, channel_id: '', mode: 'normal', title: 'Pick your roles', description: '', color: '#5865F2', items: [{ emoji: '', role_id: '' }] }); render();
+      });
+      $(panel, '#rrSave').addEventListener('click', async function () { this.disabled = true; await save(); this.disabled = false; });
+      panel.querySelectorAll('[data-add]').forEach(function (b) { b.addEventListener('click', function () {
+        panels = collect(); var p = panels[+b.dataset.add]; if (p.items.length >= 20) return toast('Maximum of 20 emojis per panel.', 'error'); p.items.push({ emoji: '', role_id: '' }); render();
+      }); });
+      panel.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () {
+        panels = collect(); var a = b.dataset.del.split(':'); panels[+a[0]].items.splice(+a[1], 1); render();
+      }); });
+      panel.querySelectorAll('[data-rm]').forEach(function (b) { b.addEventListener('click', function () {
+        if (!window.confirm('Delete this panel? The message already posted in Discord stays — delete it there yourself.')) return;
+        panels = collect(); panels.splice(+b.dataset.rm, 1); save();
+      }); });
+      panel.querySelectorAll('[data-post]').forEach(function (b) { b.addEventListener('click', async function () {
+        var pi = +b.dataset.post; b.disabled = true;
+        var data = await save();
+        if (data) {
+          var id = data.panels[pi] && data.panels[pi].id;
+          var res = await API.request(base('/modules/reaction_roles/' + id + '/post'), { method: 'POST', body: '{}' });
+          if (res.ok) { toast('Panel posted in Discord.', 'success'); var again = await getSection('reaction_roles'); if (again) { panels = again.panels; render(); } }
+          else toast((res.error && res.error.message) || 'Could not post the panel.', 'error');
+        }
+        b.disabled = false;
+      }); });
+    }
+    render();
+  }
+
+  // ═══ BIRTHDAYS ════════════════════════════════════════════
+  async function initBirthday(panel) {
+    var d = await loadShared(), s = await getSection('birthday');
+    if (!s) return failed(panel);
+    var images = (s.images || []).slice();
+    panel.innerHTML = head('Birthdays', 'Stardust wishes members on the anniversary of the day their Discord account was created.') +
+      card('Settings',
+        toggleRow('enabled', 'Enable birthday wishes', 'Discord does not share real birthdays, so Stardust uses each member\'s account creation date (their "Discord birthday").', s.enabled) +
+        row('Birthday channel', 'Where the wishes are posted.', select('channel', chanOptions(d), s.channel, '— Select channel —')) +
+        '<div class="form-grid-2"><div>' + row('Post at', 'Hour of the day (in the time zone on the right).', plainSelect('hour', hourList(), s.hour)) + '</div>' +
+        '<div>' + row('Time zone', '', plainSelect('tz', tzList(), s.tz)) + '</div></div>') +
+      card('Wish message',
+        toggleRow('use_embed', 'Send as a fancy embed', 'Turn off for a plain text message.', s.use_embed !== false) +
+        toggleRow('ping', 'Ping the member', 'The mention is placed outside the embed so it really notifies.', s.ping !== false) +
+        row('Title', 'Embed title.', '<input type="text" class="form-input" data-key="title" maxlength="100" value="' + esc(s.title) + '">') +
+        row('Message', 'Placeholders: {member} {name} {server} {age} {ordinal} {date}   ({age} = years since the account was created, {date} = creation date)',
+          '<textarea class="form-textarea" rows="5" maxlength="1500" data-key="message">' + esc(s.message) + '</textarea>') +
+        row('Embed color', '', '<input type="color" class="form-input" data-key="color" value="' + esc(s.color || '#F1C40F') + '" style="height:42px;padding:4px;max-width:120px">')) +
+      card('Images / GIFs', '<p class="form-hint">Add one or more. If you add several, a random one is used each time.</p>' +
+        uploadRow('bdImg') + '<div style="margin:8px 0"><button class="btn btn-secondary" id="bdAddImg" type="button">Add image</button></div><div id="bdImgs"></div>') +
+      '<div class="form-card"><h3 class="card-h3">Preview</h3><div id="bdPrev"></div></div>' +
+      '<div class="form-card"><h3 class="card-h3">Coming up</h3><div id="bdNext"><div class="empty-mini">Loading…</div></div></div>' +
+      '<div class="form-actions-sticky"><button class="btn btn-secondary" id="bdTest" type="button">Send test wish</button> <button class="btn btn-primary" id="bdSave" type="button">Save changes</button></div>';
+    bindToggles(panel);
+    function drawImgs() {
+      $(panel, '#bdImgs').innerHTML = images.map(function (u, i) {
+        return '<div class="lb-row"><img class="lb-avatar" src="' + esc(u) + '" alt="" style="border-radius:8px;object-fit:cover"><div class="lb-name" style="overflow:hidden;text-overflow:ellipsis">' + esc(u) +
+          '</div><button class="btn btn-secondary" type="button" data-i="' + i + '">Remove</button></div>';
+      }).join('') || '<div class="empty-mini">No image — the wish is sent without one.</div>';
+      panel.querySelectorAll('#bdImgs button[data-i]').forEach(function (b) { b.addEventListener('click', function () { images.splice(+b.dataset.i, 1); drawImgs(); preview(); }); });
+    }
+    function preview() {
+      var msg = val(panel, 'message').replace(/\{member\}/g, '@Member').replace(/\{name\}/g, 'Member').replace(/\{server\}/g, 'Your Server')
+        .replace(/\{age\}/g, '3').replace(/\{ordinal\}/g, '3rd').replace(/\{date\}/g, '15 June 2023');
+      var col = val(panel, 'color') || '#F1C40F';
+      $(panel, '#bdPrev').innerHTML = tval(panel, 'use_embed')
+        ? '<div style="border-left:4px solid ' + esc(col) + ';background:rgba(255,255,255,.04);border-radius:8px;padding:12px 14px;max-width:460px"><b>' + esc(val(panel, 'title')) +
+          '</b><div style="white-space:pre-wrap;margin-top:6px">' + esc(msg) + '</div>' + (images[0] ? '<img src="' + esc(images[0]) + '" alt="" style="max-width:100%;border-radius:8px;margin-top:8px">' : '') + '</div>'
+        : '<div style="white-space:pre-wrap">' + esc(msg) + '</div>' + (images[0] ? '<img src="' + esc(images[0]) + '" alt="" style="max-width:320px;border-radius:8px;margin-top:8px">' : '');
+    }
+    drawImgs(); preview();
+    ['message', 'title', 'color'].forEach(function (k) { $(panel, '[data-key="' + k + '"]').addEventListener('input', preview); });
+    panel.querySelectorAll('[data-toggle]').forEach(function (b) { b.addEventListener('click', preview); });
+    $(panel, '#bdAddImg').addEventListener('click', function () {
+      var u = $(panel, '#bdImg').value.trim();
+      if (!/^https:\/\/\S+$/.test(u)) return toast('Paste or upload an image first (link must start with https://).', 'error');
+      if (images.length >= 10) return toast('Maximum of 10 images.', 'error');
+      images.push(u); $(panel, '#bdImg').value = ''; drawImgs(); preview();
+    });
+    async function save() {
+      return patchSection('birthday', { enabled: tval(panel, 'enabled'), channel: nullable(val(panel, 'channel')), hour: ival(panel, 'hour', 9),
+        tz: parseFloat(val(panel, 'tz')) || 0, title: val(panel, 'title'), message: val(panel, 'message'), images: images,
+        use_embed: tval(panel, 'use_embed'), ping: tval(panel, 'ping'), color: val(panel, 'color') }, 'Birthday settings saved.');
+    }
+    $(panel, '#bdSave').addEventListener('click', async function () { this.disabled = true; await save(); this.disabled = false; });
+    $(panel, '#bdTest').addEventListener('click', async function () {
+      this.disabled = true;
+      if (await save()) {
+        var r = await API.request(base('/modules/birthday/test'), { method: 'POST', body: '{}' });
+        toast(r.ok ? 'Test wish sent to the birthday channel.' : ((r.error && r.error.message) || 'Could not send the test.'), r.ok ? 'success' : 'error');
+      }
+      this.disabled = false;
+    });
+    var up = await API.request(base('/modules/birthday/upcoming'));
+    $(panel, '#bdNext').innerHTML = up.ok && up.data.length ? '<div class="lb-list">' + up.data.map(function (u) {
+      return '<div class="lb-row"><img class="lb-avatar" src="' + esc(u.avatar) + '" alt=""><div class="lb-name">' + esc(u.name) + '</div><div class="lb-balance">' +
+        esc(u.days === 0 ? 'today' : 'in ' + u.days + ' d') + ' · ' + esc(u.years) + ' yrs</div></div>';
+    }).join('') + '</div>' : '<div class="empty-mini">No members found.</div>';
+  }
+
+  // ═══ LEVEL ROLES ══════════════════════════════════════════
+  async function initLevelRoles(panel) {
+    var d = await loadShared(), s = await getSection('level_roles');
+    if (!s) return failed(panel);
+    var rows = (s.roles || []).slice(), ro = roleOptions(d);
+    function render() {
+      panel.innerHTML = head('Level Roles', 'Reward members with a role when they reach a level — for example level 5 → Regular Member.') +
+        card('Mode', row('When a member reaches a new role level', '', plainSelect('mode', [['stack', 'Keep every role they earned'], ['replace', 'Keep only the highest role (replace the old one)']], s.mode))) +
+        card('Roles', '<div id="lrRows">' + rows.map(function (r, i) {
+          return '<div class="form-grid-2" style="align-items:center;margin-bottom:6px"><div style="display:flex;gap:8px;align-items:center"><span class="form-hint">Level</span>' +
+            '<input type="number" class="form-input" min="1" max="1000" data-key="l' + i + '" value="' + esc(r.level) + '" style="max-width:120px"></div>' +
+            '<div style="display:flex;gap:6px">' + select('r' + i, ro, r.role_id, 'Choose role…') + '<button class="btn btn-secondary" type="button" data-del="' + i + '">×</button></div></div>';
+        }).join('') + '</div><button class="btn btn-secondary" id="lrAdd" type="button">+ Add level role</button>' +
+        '<p class="form-hint" style="margin-top:10px">My role must be above these roles. Roles are given on level-up; use the button below to give them to members who already reached the level.</p>') +
+        '<div class="form-actions-sticky"><button class="btn btn-secondary" id="lrSync" type="button">Give roles to everyone now</button> <button class="btn btn-primary" id="lrSave" type="button">Save changes</button></div>';
+      $(panel, '#lrAdd').addEventListener('click', function () { rows = collect(); if (rows.length >= 40) return toast('Maximum of 40.', 'error'); rows.push({ level: (rows.length ? rows[rows.length - 1].level + 5 : 5), role_id: '' }); render(); });
+      panel.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () { rows = collect(); rows.splice(+b.dataset.del, 1); render(); }); });
+      $(panel, '#lrSave').addEventListener('click', async function () { this.disabled = true; await save(); this.disabled = false; });
+      $(panel, '#lrSync').addEventListener('click', async function () {
+        this.disabled = true;
+        if (await save()) {
+          toast('Syncing roles… this can take a while on big servers.', 'info');
+          var r = await API.request(base('/modules/level_roles/sync'), { method: 'POST', body: '{}' });
+          toast(r.ok ? 'Updated roles for ' + r.data.updated + ' member(s).' : ((r.error && r.error.message) || 'Sync failed.'), r.ok ? 'success' : 'error');
+        }
+        this.disabled = false;
+      });
+    }
+    function collect() { return rows.map(function (r, i) { return { level: ival(panel, 'l' + i, 1), role_id: val(panel, 'r' + i) }; }); }
+    async function save() {
+      var data = await patchSection('level_roles', { mode: val(panel, 'mode'), roles: collect() }, 'Level roles saved.');
+      if (data) { s = data; rows = data.roles.slice(); render(); }
+      return data;
+    }
+    render();
+  }
+
+  // ═══ REWARD RANKS ═════════════════════════════════════════
+  async function initRankLadder(panel) {
+    var s = await getSection('ranks');
+    if (!s) return failed(panel);
+    var tiers = (s.tiers || []).slice();
+    function render() {
+      panel.innerHTML = head('Reward Ranks', 'Members climb from Rookie to Legend by levelling up. Each new rank pays a coin bonus and shows on the /rank card.') +
+        card('Settings', toggleRow('enabled', 'Pay coin bonuses for new ranks', 'Ranks always show on the rank card; this controls the coin reward.', s.enabled !== false) +
+          toggleRow('announce', 'Announce promotions', 'Posts a message in the level-up channel when a member earns a new rank.', s.announce !== false)) +
+        card('Rank ladder' + (s.is_default ? ' (default)' : ' (custom)'), '<p class="form-hint">Each rank starts at the level shown. Edit the names, levels, colors and bonuses, or add your own.</p>' +
+          '<div id="rkRows">' + tiers.map(function (t, i) {
+            return '<div class="form-grid-2" style="align-items:center;margin-bottom:6px;grid-template-columns:1.4fr .8fr 70px 1fr 40px"><input type="text" class="form-input" maxlength="24" data-key="n' + i + '" value="' + esc(t.name) + '">' +
+              '<input type="number" class="form-input" min="1" max="1000" data-key="l' + i + '" value="' + esc(t.level) + '" title="Level">' +
+              '<input type="color" class="form-input" data-key="c' + i + '" value="' + esc(t.color) + '" style="height:42px;padding:4px">' +
+              '<input type="number" class="form-input" min="0" max="10000000" data-key="b' + i + '" value="' + esc(t.bonus) + '" title="Coin bonus"><button class="btn btn-secondary" type="button" data-del="' + i + '">×</button></div>';
+          }).join('') + '</div><p class="form-hint">Columns: name · level needed · color · coin bonus</p>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary" id="rkAdd" type="button">+ Add rank</button><button class="btn btn-secondary" id="rkReset" type="button">Reset to default ladder</button></div>') +
+        saveBar('rkSave');
+      bindToggles(panel);
+      $(panel, '#rkAdd').addEventListener('click', function () { tiers = collect(); if (tiers.length >= 30) return toast('Maximum of 30 ranks.', 'error'); tiers.push({ name: 'New rank', level: (tiers.length ? tiers[tiers.length - 1].level + 5 : 1), color: '#FFFFFF', bonus: 0 }); render(); });
+      panel.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () { tiers = collect(); tiers.splice(+b.dataset.del, 1); render(); }); });
+      $(panel, '#rkReset').addEventListener('click', async function () {
+        if (!window.confirm('Go back to the default ladder?')) return;
+        var d = await patchSection('ranks', { tiers: null }, 'Default ladder restored.'); if (d) { s = d; tiers = d.tiers.slice(); render(); }
+      });
+      $(panel, '#rkSave').addEventListener('click', async function () {
+        this.disabled = true;
+        var d = await patchSection('ranks', { enabled: tval(panel, 'enabled'), announce: tval(panel, 'announce'), tiers: collect() }, 'Reward ranks saved.');
+        if (d) { s = d; tiers = d.tiers.slice(); render(); } else this.disabled = false;
+      });
+    }
+    function collect() { return tiers.map(function (t, i) { return { name: val(panel, 'n' + i), level: ival(panel, 'l' + i, 1), color: val(panel, 'c' + i).toUpperCase(), bonus: ival(panel, 'b' + i, 0) }; }); }
+    render();
+  }
+
+  // ═══ AUTOMOD: blocked-word punishment card (added to the rules panel) ═══
+  async function initWordsCard(panel, s) {
+    var w = s.words || {};
+    var box = document.createElement('div');
+    box.className = 'form-card'; box.id = 'wordsCard';
+    box.innerHTML = '<h3 class="card-h3">Blocked words — punishment</h3><p class="form-hint">What happens when someone uses a word from your blocked-word list (AutoMod tab). The message is always deleted.</p>' +
+      row('Punishment', '', plainSelect('w.action', [['', 'Use the AutoMod tab setting'], ['delete', 'Delete only'], ['warn', 'Delete + warning (recorded as a case)'], ['timeout', 'Delete + timeout'],
+        ['kick', 'Delete + kick'], ['ban', 'Delete + ban']], w.action || '')) +
+      '<div class="form-grid-2"><div>' + row('Timeout length (minutes)', 'Only for the timeout punishment. Empty = use the general timeout length.', num('w.timeout', w.timeout_minutes, 1, 40320)) + '</div></div>' +
+      toggleRow('w.dm', 'Send a private warning (DM)', 'The member gets a direct message explaining what happened (before a kick or ban).', !!w.dm) +
+      row('DM text', 'Placeholders: {member} {server} {action}', '<textarea class="form-textarea" rows="3" maxlength="500" data-key="w.dmtext" placeholder="You used a word that is not allowed in {server}, so {action}.">' + esc(w.dm_text || '') + '</textarea>');
+    var anchor = $(panel, '.form-actions-sticky');
+    panel.insertBefore(box, anchor);
+    bindToggles(box);
+    return function () {
+      return { action: nullable(val(box, 'w.action')), timeout_minutes: val(box, 'w.timeout') === '' ? null : ival(box, 'w.timeout', 10), dm: tval(box, 'w.dm'), dm_text: val(box, 'w.dmtext') };
+    };
+  }
+
+  // ═══ MODERATION ACTIONS + CASES ═══════════════════════════
+  async function initModActions(panel) {
+    var d = await loadShared();
+    panel.innerHTML = head('Moderation Actions', 'Warn, time out, kick, ban or change roles without leaving the dashboard. Every action is logged as a case.') +
+      card('Take action',
+        row('Member', '', '<div id="maMember"></div>') +
+        '<div class="form-grid-2"><div>' + row('Action', '', plainSelect('action', [['warn', 'Warn'], ['timeout', 'Timeout'], ['untimeout', 'Remove timeout'], ['kick', 'Kick'], ['ban', 'Ban'],
+          ['unban', 'Unban (by user ID)'], ['role_add', 'Add a role'], ['role_remove', 'Remove a role']], 'warn')) + '</div>' +
+        '<div id="maMinWrap">' + row('Timeout length (minutes)', '', num('minutes', 10, 1, 40320)) + '</div>' +
+        '<div id="maRoleWrap">' + row('Role', '', select('role', roleOptions(d), '', 'Choose role…')) + '</div></div>' +
+        row('Reason', 'Saved in the case and the audit log.', '<input type="text" class="form-input" data-key="reason" maxlength="300" placeholder="Reason">') +
+        '<button class="btn btn-primary" id="maGo" type="button">Apply action</button>') +
+      '<div class="form-card"><h3 class="card-h3">Recent cases</h3><div id="maCases"><div class="empty-mini">Loading…</div></div></div>';
+    var ms = memberSearch($(panel, '#maMember'));
+    function toggleFields() {
+      var a = val(panel, 'action');
+      $(panel, '#maMinWrap').style.display = a === 'timeout' ? '' : 'none';
+      $(panel, '#maRoleWrap').style.display = a === 'role_add' || a === 'role_remove' ? '' : 'none';
+    }
+    $(panel, '[data-key="action"]').addEventListener('change', toggleFields); toggleFields();
+    async function cases() {
+      var r = await API.request(base('/moderation/cases'));
+      $(panel, '#maCases').innerHTML = r.ok && r.data.length ? '<div class="lb-list">' + r.data.slice(0, 30).map(function (c) {
+        return '<div class="lb-row"><div class="lb-rank">#' + esc(c.n) + '</div><div class="lb-name" style="flex:1"><b>' + esc(c.action) + '</b> · ' + esc(c.user_name) +
+          '<div class="form-hint">' + esc(c.reason) + ' — by ' + esc(c.mod_name) + ' · ' + esc(new Date(c.ts * 1000).toLocaleString()) + '</div></div></div>';
+      }).join('') + '</div>' : '<div class="empty-mini">No cases yet.</div>';
+    }
+    cases();
+    $(panel, '#maGo').addEventListener('click', async function () {
+      var m = ms.get(), a = val(panel, 'action');
+      if (!m) return toast('Choose a member first.', 'error');
+      if ((a === 'kick' || a === 'ban' || a === 'unban') && !window.confirm('Really ' + a + ' ' + m.name + '?')) return;
+      var body = { user_id: m.id, action: a, reason: val(panel, 'reason') };
+      if (a === 'timeout') body.minutes = ival(panel, 'minutes', 10);
+      if (a === 'role_add' || a === 'role_remove') { body.role_id = val(panel, 'role'); if (!body.role_id) return toast('Choose a role.', 'error'); }
+      this.disabled = true;
+      var r = await API.request(base('/moderation/action'), { method: 'POST', body: JSON.stringify(body) });
+      this.disabled = false;
+      toast(r.ok ? r.data.message : ((r.error && r.error.message) || 'Action failed.'), r.ok ? 'success' : 'error');
+      if (r.ok) cases();
+    });
+  }
+
+  // ═══ COMMANDS ═════════════════════════════════════════════
+  async function initCommands(panel) {
+    var r = await API.request(base('/commands'));
+    if (!r.ok) return failed(panel);
+    var list = r.data;
+    panel.innerHTML = head('Commands', 'Every slash command of Stardust. Switch off the ones you do not want on this server.') +
+      '<div class="form-card"><input type="text" class="form-input" id="cmQ" placeholder="Search commands…" style="margin-bottom:10px">' +
+      '<div class="lb-list" id="cmList"></div></div>' + saveBar('cmSave');
+    function draw() {
+      var q = $(panel, '#cmQ').value.trim().toLowerCase();
+      $(panel, '#cmList').innerHTML = list.filter(function (c) { return !q || c.name.indexOf(q) >= 0 || (c.description || '').toLowerCase().indexOf(q) >= 0; }).map(function (c) {
+        return '<div class="lb-row" style="gap:12px"><div class="lb-name" style="flex:1"><b>/' + esc(c.name) + '</b>' + (c.staff ? ' <span class="form-hint">staff</span>' : '') +
+          '<div class="form-hint">' + esc(c.description) + '</div></div>' + (c.protected ? '<span class="form-hint">always on</span>' : toggleBtn('c.' + c.name, c.enabled)) + '</div>';
+      }).join('') || '<div class="empty-mini">Nothing found.</div>';
+      bindToggles(panel);
+      panel.querySelectorAll('[data-toggle^="c."]').forEach(function (b) {
+        b.addEventListener('click', function () { var n = b.dataset.toggle.slice(2); list.forEach(function (c) { if (c.name === n) c.enabled = b.getAttribute('aria-checked') === 'true'; }); });
+      });
+    }
+    $(panel, '#cmQ').addEventListener('input', draw); draw();
+    $(panel, '#cmSave').addEventListener('click', async function () {
+      this.disabled = true;
+      var res = await API.request(base('/commands'), { method: 'PATCH', body: JSON.stringify({ disabled: list.filter(function (c) { return !c.enabled && !c.protected; }).map(function (c) { return c.name; }) }) });
+      toast(res.ok ? 'Commands saved.' : ((res.error && res.error.message) || 'Save failed.'), res.ok ? 'success' : 'error');
+      this.disabled = false;
+    });
   }
 
   // ═══ COIN GIFT (injected into the Economy panel) ═════════
@@ -409,7 +780,8 @@
   }
 
   // ── lazy start: initialise a panel the first time it becomes active ──
-  var INITS = { logchannels: initLogs, automodrules: initAutomod, levelgate: initGate, confess: initConfess, bump: initBump, partners: initPartners, economy: initGift };
+  var INITS = { logchannels: initLogs, automodrules: initAutomod, levelgate: initGate, confess: initConfess, bump: initBump, partners: initPartners, economy: initGift,
+    autorole: initAutorole, reactionroles: initReactionRoles, birthday: initBirthday, levelroles: initLevelRoles, rankladder: initRankLadder, modactions: initModActions, commandsmgr: initCommands };
   var done = {};
   function maybeInit(panel) {
     var name = panel.getAttribute('data-panel');

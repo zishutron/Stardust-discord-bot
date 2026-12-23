@@ -9,7 +9,7 @@
   var state = {
     user: null,
     servers: [],
-    filter: 'all',
+    filter: 'missing',
     query: ''
   };
 

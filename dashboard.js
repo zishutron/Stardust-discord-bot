@@ -318,6 +318,15 @@
       return;
     }
     state.servers = Array.isArray(srvRes.data) ? srvRes.data : [];
+    // first load only: if nothing is waiting for Stardust, open "Manageable" instead of an empty tab
+    if (!state.autoPicked) {
+      state.autoPicked = true;
+      var needBot = state.servers.some(function (s) { return s.can_manage && !s.bot_present; });
+      if (!needBot && state.filter === 'missing') {
+        state.filter = 'manageable';
+        document.querySelectorAll('.filter-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.filter === 'manageable'); });
+      }
+    }
 
     showOnly('mainContent');
     render();

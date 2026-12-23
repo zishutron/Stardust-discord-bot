@@ -352,6 +352,10 @@
     initSearch();
     initCardActions();
     loadEverything();
+    // never start with the search box focused (no keyboard pop-up, no highlight)
+    function unfocus() { var a = document.activeElement; if (a && a.id === 'serverSearch') a.blur(); }
+    unfocus(); setTimeout(unfocus, 150); setTimeout(unfocus, 600);
+    window.addEventListener('pageshow', unfocus);
   }
 
   if (document.readyState === 'loading') {

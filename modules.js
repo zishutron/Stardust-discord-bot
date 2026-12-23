@@ -727,6 +727,68 @@
     });
   }
 
+  // ═══ SHOP EDITOR ══════════════════════════════════════════
+  async function initShop(panel) {
+    var d = await loadShared(), s = await getSection('shop');
+    if (!s) return failed(panel);
+    var items = (s.items || []).slice(), ro = roleOptions(d), filter = '';
+    var RAR = [['rare', 'Rare'], ['epic', 'Epic'], ['legendary', 'Legendary'], ['mythic', 'Mythic'], ['divine', 'Divine']];
+    var TYP = [['badge', 'Name badge'], ['role', 'Server role'], ['collectible', 'Collectible']];
+    function render() {
+      var q = filter.toLowerCase();
+      panel.innerHTML = head('Shop', 'Members open /shop in Discord to browse these items. Badges appear after the buyer\'s name; role items give a role; collectibles are only for show.') +
+        card('Settings',
+          toggleRow('enabled', 'Shop open', 'Turn off to close /shop and /buy on this server.', s.enabled !== false) +
+          '<div class="form-grid-2"><div>' + row('Badges worn at once', 'How many badges a member can show after their name (1–5).', num('max_equipped', s.max_equipped, 1, 5)) + '</div></div>') +
+        '<div class="form-card"><h3 class="card-h3">Items (' + items.length + ')' + (s.is_default ? ' — default catalog' : '') + '</h3>' +
+        '<p class="form-hint">Prices are in coins. Default items start at 300,000 so they stay rare — change anything you like. Symbol = emoji shown after the name.</p>' +
+        '<input type="text" class="form-input" id="shQ" placeholder="Search items…" value="' + esc(filter) + '" style="margin-bottom:10px">' +
+        '<div id="shRows">' + items.map(function (it, i) {
+          if (q && (it.name + ' ' + (it.category || '')).toLowerCase().indexOf(q) < 0) return '';
+          return '<div class="form-card" style="padding:12px;margin:8px 0" data-it="' + i + '"><div class="form-grid-2" style="grid-template-columns:70px 1.6fr 1fr 1fr;gap:8px;align-items:center">' +
+            '<input type="text" class="form-input" data-key="s' + i + '" maxlength="8" value="' + esc(it.symbol) + '" style="font-size:20px;text-align:center" title="Symbol">' +
+            '<input type="text" class="form-input" data-key="n' + i + '" maxlength="28" value="' + esc(it.name) + '" placeholder="Name">' +
+            '<input type="number" class="form-input" data-key="p' + i + '" min="1" value="' + esc(it.price) + '" title="Price">' + plainSelect('r' + i, RAR, it.rarity) + '</div>' +
+            '<div class="form-grid-2" style="grid-template-columns:1fr 1fr 1fr 40px;gap:8px;margin-top:8px;align-items:center">' +
+            '<input type="text" class="form-input" data-key="c' + i + '" maxlength="20" value="' + esc(it.category) + '" placeholder="Category">' + plainSelect('t' + i, TYP, it.type) +
+            (it.type === 'role' ? select('x' + i, ro, it.role_id, 'Choose role…') : '<span class="form-hint">' + (it.type === 'badge' ? 'worn after the name' : 'display only') + '</span>') +
+            '<button class="btn btn-secondary" type="button" data-del="' + i + '">×</button></div>' +
+            '<input type="text" class="form-input" data-key="d' + i + '" maxlength="120" value="' + esc(it.desc) + '" placeholder="Description" style="margin-top:8px"></div>';
+        }).join('') + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-secondary" id="shAdd" type="button">+ Add item</button>' +
+        '<button class="btn btn-secondary" id="shReset" type="button">Reset to default catalog</button></div></div>' + saveBar('shSave');
+      bindToggles(panel); wire();
+    }
+    function collect() {
+      return items.map(function (it, i) {
+        if (!$(panel, '[data-key="n' + i + '"]')) return it;   // hidden by the search filter
+        var typ = val(panel, 't' + i), o = { id: it.id, name: val(panel, 'n' + i), symbol: val(panel, 's' + i), price: ival(panel, 'p' + i, 1), rarity: val(panel, 'r' + i),
+          category: val(panel, 'c' + i), type: typ, desc: val(panel, 'd' + i) };
+        if (typ === 'role') o.role_id = $(panel, '[data-key="x' + i + '"]') ? val(panel, 'x' + i) : it.role_id;
+        return o;
+      });
+    }
+    function wire() {
+      $(panel, '#shQ').addEventListener('input', function () { items = collect(); filter = this.value; render(); var q = $(panel, '#shQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); });
+      panel.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () { items = collect(); items.splice(+b.dataset.del, 1); render(); }); });
+      panel.querySelectorAll('select[data-key^="t"]').forEach(function (sel) { sel.addEventListener('change', function () { items = collect(); render(); }); });
+      $(panel, '#shAdd').addEventListener('click', function () {
+        items = collect(); if (items.length >= 60) return toast('Maximum of 60 items.', 'error');
+        items.unshift({ id: null, name: 'New item', symbol: '✨', price: 300000, rarity: 'rare', category: 'General', type: 'badge', desc: '' }); filter = ''; render();
+      });
+      $(panel, '#shReset').addEventListener('click', async function () {
+        if (!window.confirm('Replace your item list with the default catalog? Members keep what they already bought.')) return;
+        var r = await patchSection('shop', { items: null }, 'Default catalog restored.'); if (r) { s = r; items = r.items.slice(); render(); }
+      });
+      $(panel, '#shSave').addEventListener('click', async function () {
+        this.disabled = true;
+        var r = await patchSection('shop', { enabled: tval(panel, 'enabled'), max_equipped: ival(panel, 'max_equipped', 3), items: collect() }, 'Shop saved.');
+        if (r) { s = r; items = r.items.slice(); render(); } else this.disabled = false;
+      });
+    }
+    render();
+  }
+
   // ═══ COIN GIFT (injected into the Economy panel) ═════════
   async function initGift(panel) {
     if ($(panel, '#giftCard')) return;
@@ -782,7 +844,7 @@
 
   // ── lazy start: initialise a panel the first time it becomes active ──
   var INITS = { logchannels: initLogs, automodrules: initAutomod, levelgate: initGate, confess: initConfess, bump: initBump, partners: initPartners, economy: initGift,
-    autorole: initAutorole, reactionroles: initReactionRoles, birthday: initBirthday, levelroles: initLevelRoles, rankladder: initRankLadder, modactions: initModActions, commandsmgr: initCommands };
+    autorole: initAutorole, reactionroles: initReactionRoles, birthday: initBirthday, levelroles: initLevelRoles, rankladder: initRankLadder, modactions: initModActions, commandsmgr: initCommands, shop: initShop };
   var done = {};
   function maybeInit(panel) {
     var name = panel.getAttribute('data-panel');

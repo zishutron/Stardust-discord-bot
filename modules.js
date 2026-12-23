@@ -603,13 +603,14 @@
 
   // ═══ REWARD RANKS ═════════════════════════════════════════
   async function initRankLadder(panel) {
-    var s = await getSection('ranks');
+    var D = await loadShared(), s = await getSection('ranks');
     if (!s) return failed(panel);
     var tiers = (s.tiers || []).slice();
     function render() {
       panel.innerHTML = head('Reward Ranks', 'Members climb from Rookie to Legend by levelling up. Each new rank pays a coin bonus and shows on the /rank card.') +
         card('Settings', toggleRow('enabled', 'Pay coin bonuses for new ranks', 'Ranks always show on the rank card; this controls the coin reward.', s.enabled !== false) +
-          toggleRow('announce', 'Announce promotions', 'Posts a message in the level-up channel when a member earns a new rank.', s.announce !== false)) +
+          toggleRow('announce', 'Announce promotions', 'Posts a message when a member earns a new rank.', s.announce !== false) +
+          row('Rank announcement channel', 'Where promotions are posted. Leave empty to use the level-up channel.', select('channel', chanOptions(D), s.channel, '— Level-up channel —'))) +
         card('Rank ladder' + (s.is_default ? ' (default)' : ' (custom)'), '<p class="form-hint">Each rank starts at the level shown. Edit the names, levels, colors and bonuses, or add your own.</p>' +
           '<div id="rkRows">' + tiers.map(function (t, i) {
             return '<div class="form-grid-2" style="align-items:center;margin-bottom:6px;grid-template-columns:1.4fr .8fr 70px 1fr 40px"><input type="text" class="form-input" maxlength="24" data-key="n' + i + '" value="' + esc(t.name) + '">' +
@@ -628,7 +629,7 @@
       });
       $(panel, '#rkSave').addEventListener('click', async function () {
         this.disabled = true;
-        var d = await patchSection('ranks', { enabled: tval(panel, 'enabled'), announce: tval(panel, 'announce'), tiers: collect() }, 'Reward ranks saved.');
+        var d = await patchSection('ranks', { enabled: tval(panel, 'enabled'), announce: tval(panel, 'announce'), channel: nullable(val(panel, 'channel')), tiers: collect() }, 'Reward ranks saved.');
         if (d) { s = d; tiers = d.tiers.slice(); render(); } else this.disabled = false;
       });
     }

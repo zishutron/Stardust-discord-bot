@@ -177,4 +177,4 @@ Join the support server: https://discord.gg/Xhh5r2UM5C
 
 ## 📄 License
 
-© 2026 Stardust. All rights reserved. The site and dashboard are original works. The bot operates under Discord's Terms of Service and Developer Policy.
+© 2026 ZISHU TRON. All rights reserved. Stardust is a product of ZISHU TRON. The site and dashboard are original works. The bot operates under Discord's Terms of Service and Developer Policy.
